@@ -1,0 +1,84 @@
+name: Release desktop app
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            package: desktop-pet-macos-arm64
+          - runner: macos-15-intel
+            package: desktop-pet-macos-x64
+          - runner: windows-2025
+            package: desktop-pet-windows-11-x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Verify character artwork and interactions
+        run: dotnet run --project tools/CharacterArtCheck/CharacterArtCheck.csproj -p:UsedAvaloniaProducts=
+      - name: Package macOS app
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          PET_VERSION: ${{ github.ref_name }}
+          PACKAGE_NAME: ${{ matrix.package }}
+        run: |
+          ./tools/package-macos.sh
+          codesign --verify --deep --strict "dist/桌寵.app"
+          ditto -c -k --sequesterRsrc --keepParent "dist/桌寵.app" "dist/$PACKAGE_NAME.zip"
+      - name: Package Windows 11 app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PACKAGE_NAME: ${{ matrix.package }}
+        run: |
+          dotnet publish DesktopPetOrHuman/DesktopPetOrHuman.csproj -c Release -r win-x64 --self-contained true -p:UsedAvaloniaProducts= -o dist/DesktopPetOrHuman
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path dist/DesktopPetOrHuman/DesktopPetOrHuman.exe)) { throw 'Missing desktop executable' }
+          Compress-Archive -LiteralPath dist/DesktopPetOrHuman -DestinationPath "dist/${env:PACKAGE_NAME}.zip"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.package }}
+          path: dist/${{ matrix.package }}.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: desktop-pet-*
+          merge-multiple: true
+          path: dist
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_TAG" --verify-tag --generate-notes \
+            dist/desktop-pet-macos-arm64.zip \
+            dist/desktop-pet-macos-x64.zip \
+            dist/desktop-pet-windows-11-x64.zip

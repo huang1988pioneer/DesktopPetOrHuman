@@ -1,9 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 
 namespace DesktopPetOrHuman;
@@ -11,7 +10,7 @@ namespace DesktopPetOrHuman;
 public sealed class MainWindow : Window
 {
     private const double MinWindowWidth = 150;
-    private const double MinWindowHeight = 180;
+    private const double MinWindowHeight = 204;
     private const double MaxWindowWidth = 360;
     private const double MaxWindowHeight = 420;
     private const double MinPetSize = 115;
@@ -21,112 +20,31 @@ public sealed class MainWindow : Window
     private readonly Image _petImage;
     private readonly Border _bubble;
     private readonly TextBlock _bubbleText;
+    private readonly Border _sleepBadge;
     private readonly DispatcherTimer _idleTimer;
     private readonly DispatcherTimer _bubbleTimer;
     private readonly AppLaunchWatcher _appWatcher = new();
-    private readonly Random _random = new();
-    private readonly CharacterDefinition[] _characters =
+    private static readonly CharacterDefinition[] Characters =
     [
-        new(
-            "喵白白",
-            "miaobaibai",
-            "喵～白白來陪你了",
-            "喵嗚！好開心",
-            "白白想睡了…",
-            "白白先去睡覺了喵",
-            ["白白在這裡喔", "可以摸摸我的帽子", "今天也要乖乖的"]),
-        new(
-            "喵布布",
-            "miaobubu",
-            "布布衝出來囉！",
-            "嘿嘿，再摸一下！",
-            "布布先趴一下…",
-            "布布明天再來玩",
-            ["有零食嗎", "布布最可愛", "陪我玩嘛"]),
-        new(
-            "小塗",
-            "xiaotu",
-            "嘿，小塗報到！",
-            "耶！今天也超讚",
-            "先喝口茶再睡…",
-            "小塗先閃了，掰掰",
-            ["作業寫完了嗎", "右鍵可以換朋友", "我會待在桌角"]),
-        new(
-            "Old Wang Cat",
-            "laowangmao",
-            "招財進寶！老王貓報到",
-            "金元寶來了！",
-            "賺飽了，先睡一波",
-            "財神先收工，明天見",
-            ["財源滾滾來", "摸摸我招好運", "今天也要發大財"]),
-        new(
-            "鋒兄",
-            "fengxiong",
-            "鋒兄來了，今天一起慢慢來",
-            "哈哈，被你逗樂了",
-            "先瞇一下，別吵",
-            "鋒兄先走了，別太晚睡",
-            ["記得喝水", "工作別太拼", "我在旁邊看著"]),
-        new(
-            "鋒哥",
-            "fengge",
-            "鋒哥上線，開始幹活",
-            "做得好！",
-            "午休十分鐘，別吵",
-            "鋒哥下班了",
-            ["進度如何？", "會議先放著", "需要幫忙再叫我"]),
-        new(
-            "小英",
-            "xiaoying",
-            "小英打卡了",
-            "有被鼓勵到…",
-            "先閉一下眼…",
-            "小英終於可以打卡下班…",
-            ["郵件回完了嗎", "再撐一下就下班", "咖啡續一下"]),
-        new(
-            "喵娘",
-            "miaoniang",
-            "喵娘來啦～一起玩嘛",
-            "喵喵！最喜歡你了",
-            "喵娘要捲成一團了",
-            "喵娘去睡美容覺囉",
-            ["摸摸頭可以嗎", "今天也要被疼愛", "右鍵換我的朋友"]),
-        new(
-            "塗哥",
-            "tuge",
-            "塗哥登場！準備開幹",
-            "耶嘿！超有精神",
-            "才沒有累…只是躺一下",
-            "塗哥先撤！明天再衝",
-            ["今天也要第一", "別發呆啦", "跟塗哥一起加油"]),
-        new(
-            "牙妹",
-            "yamei",
-            "牙妹來陪你了",
-            "呵呵，好開心",
-            "蓋好被子，晚安",
-            "牙妹先回家了，晚安",
-            ["功課寫了嗎", "要記得休息", "我會安靜陪著你"]),
-        new(
-            "魚妹",
-            "yumei",
-            "撲通～魚妹游過來了",
-            "尾巴都在搖了！",
-            "縮回貝殼裡睡一下",
-            "魚妹游回海里囉",
-            ["這裡也有海的味道", "想聽海浪嗎", "別把我弄乾了"]),
-        new(
-            "ググガガ",
-            "gugugaga",
-            "ググ！ガガ！企鵝報到",
-            "ガガガ！好開心",
-            "企鵝要站著睡了…Zzz",
-            "ググ…ペンギン寝る",
-            ["ググガガ", "今天也要滑行", "肚子想吃魚"])
+        new("鋒兄", "fengxiong", "鋒兄來了，今天一起慢慢來", "哈哈，被你逗樂了", "先瞇一下…", "別太晚睡", "記得喝水"),
+        new("塗哥", "tuge", "塗哥報到！", "嘿嘿，再來一下！", "塗哥先歇一下…", "明天再衝！", "今天也要有精神"),
+        new("喵布布", "miaobubu", "布布來啦！", "嘿嘿，再摸一下！", "布布先趴一下…", "布布明天再來玩", "有零食嗎？"),
+        new("喵白白", "miaobaibai", "喵～白白來陪你了", "喵嗚！好開心", "白白想睡了…", "晚安喵", "白白在這裡喔"),
+        new("牙妹", "yamei", "牙妹來陪你啦！", "呵呵，好開心", "蓋好被子，晚安", "牙妹先回家囉", "累了就休息一下"),
+        new("魚妹", "yumei", "魚妹來報到囉", "今天也一起加油！", "讓我閉一下眼…", "明天見", "今天過得還好嗎？"),
+        new("GPT 娘", "gpt-niang", "GPT 娘在這裡", "龍尾都搖起來了！", "讓龍角也休息一下…", "晚安，明天見", "想到什麼有趣的點子了嗎？"),
+        new("Claude 娘", "claude-niang", "Claude 娘來陪你", "花都開了！", "先休息一下…", "明天見", "慢慢來，一件一件做"),
+        new("鯨魚娘", "whale-niang", "撲通～鯨魚娘來啦", "鯨尾都搖起來了！", "漂著睡一下…", "我先游回海裡囉", "想聽海浪嗎？"),
+        new("咕咕嘎嘎", "gugugaga", "咕咕嘎嘎，企鵝報到！", "嘎嘎！好開心", "企鵝要站著睡了…", "咕咕，晚安", "今天也要滑行！")
     ];
-    private readonly Dictionary<string, IImage[]> _artworkCache = new();
-    private IImage[] _moods = [];
+    private readonly Dictionary<string, Bitmap> _artworkCache = new();
+    private readonly TranslateTransform _hop = new();
+    private readonly ScaleTransform _breathing = new(1, 1);
+    private readonly RotateTransform _tilt = new(0);
     private CharacterDefinition _currentCharacter;
+    private DateTime _cheerUntil;
+    private bool _sleeping;
+    private MenuItem? _sleepMenuItem;
     private MenuItem? _biggerMenuItem;
     private MenuItem? _smallerMenuItem;
     private int _sizeStep;
@@ -148,24 +66,24 @@ public sealed class MainWindow : Window
         TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
         ExtendClientAreaToDecorationsHint = true;
         WindowDecorations = WindowDecorations.None;
-        Title = "Desktop Pet";
-
-        LoadCharacter(_currentCharacter);
+        Title = "桌寵";
 
         _petImage = new Image
         {
-            Source = _moods[0],
+            Source = GetArtwork(_currentCharacter),
             Stretch = Stretch.Uniform,
             RenderTransformOrigin = RelativePoint.Center,
             RenderTransform = new TransformGroup
             {
                 Children =
                 {
-                    new ScaleTransform(1, 1),
-                    new RotateTransform(0)
+                    _breathing,
+                    _tilt,
+                    _hop
                 }
             }
         };
+        RenderOptions.SetBitmapInterpolationMode(_petImage, BitmapInterpolationMode.HighQuality);
         ApplySizeStep();
 
         _bubbleText = new TextBlock
@@ -183,7 +101,8 @@ public sealed class MainWindow : Window
             Background = new SolidColorBrush(Color.FromArgb(220, 20, 26, 38)),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(10, 6),
-            MaxWidth = 180,
+            MaxWidth = 220,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             Child = _bubbleText
         };
 
@@ -191,7 +110,7 @@ public sealed class MainWindow : Window
         {
             RowDefinitions =
             {
-                new RowDefinition(GridLength.Auto),
+                new RowDefinition(new GridLength(64)),
                 new RowDefinition(GridLength.Star)
             }
         };
@@ -199,9 +118,29 @@ public sealed class MainWindow : Window
         root.Children.Add(_bubble);
         Grid.SetRow(_petImage, 1);
         root.Children.Add(_petImage);
+        _sleepBadge = new Border
+        {
+            IsVisible = false,
+            IsHitTestVisible = false,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
+            Background = new SolidColorBrush(Color.FromArgb(225, 30, 45, 68)),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(9, 3),
+            Child = new TextBlock { Text = "Zzz", Foreground = Brushes.White, FontSize = 12 }
+        };
+        Grid.SetRow(_sleepBadge, 1);
+        root.Children.Add(_sleepBadge);
 
         Content = root;
         ContextMenu = BuildMenu();
+
+        _idleTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
+        _idleTimer.Tick += (_, _) => AnimateIdle();
+        _idleTimer.Start();
+
+        _bubbleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.4) };
+        _bubbleTimer.Tick += (_, _) => HideBubble();
 
         PointerPressed += OnPointerPressed;
         PointerReleased += (_, _) => _isDragging = false;
@@ -212,17 +151,19 @@ public sealed class MainWindow : Window
             ShowBubble(_currentCharacter.Greeting, 3.2);
             _appWatcher.Start();
         };
-        Closed += (_, _) => _appWatcher.Dispose();
+        Closed += (_, _) =>
+        {
+            _idleTimer.Stop();
+            _bubbleTimer.Stop();
+            _appWatcher.Dispose();
+            foreach (var artwork in _artworkCache.Values)
+            {
+                artwork.Dispose();
+            }
+        };
         Closing += OnWindowClosing;
 
         _appWatcher.AppChanged += OnAppChanged;
-
-        _idleTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
-        _idleTimer.Tick += (_, _) => AnimateIdle();
-        _idleTimer.Start();
-
-        _bubbleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.4) };
-        _bubbleTimer.Tick += (_, _) => HideBubble();
     }
 
     private ContextMenu BuildMenu()
@@ -240,11 +181,11 @@ public sealed class MainWindow : Window
         _smallerMenuItem = new MenuItem { Header = "變小" };
         _smallerMenuItem.Click += (_, _) => ResizePet(-1);
 
-        var sleep = new MenuItem { Header = "睡一下" };
-        sleep.Click += (_, _) => SetMood(2, _currentCharacter.Sleep);
+        _sleepMenuItem = new MenuItem { Header = "睡一下" };
+        _sleepMenuItem.Click += (_, _) => SetSleeping(!_sleeping);
 
         var characters = new MenuItem { Header = "切換角色" };
-        characters.ItemsSource = _characters.Select(character =>
+        characters.ItemsSource = Characters.Select(character =>
         {
             var item = new MenuItem { Header = character.DisplayName };
             item.Click += (_, _) => SwitchCharacter(character);
@@ -264,7 +205,7 @@ public sealed class MainWindow : Window
                 stayOnTop,
                 _biggerMenuItem,
                 _smallerMenuItem,
-                sleep,
+                _sleepMenuItem,
                 characters,
                 reset,
                 new Separator(),
@@ -289,38 +230,51 @@ public sealed class MainWindow : Window
     private void AnimateIdle()
     {
         _idleTick++;
-        var scale = 1 + Math.Sin(_idleTick / 9.0) * 0.018;
-        var tilt = Math.Sin(_idleTick / 15.0) * 2.3;
+        var phase = _idleTick / (_sleeping ? 15.0 : 9.0);
+        var scale = 1 + Math.Sin(phase) * 0.014;
+        var cheerRemaining = (_cheerUntil - DateTime.UtcNow).TotalSeconds;
 
-        if (_petImage.RenderTransform is TransformGroup group)
+        _breathing.ScaleX = scale;
+        _breathing.ScaleY = _sleeping ? .96 / scale : 1 / scale;
+        _tilt.Angle = _sleeping ? -7 : Math.Sin(_idleTick / 15.0) * (_isDragging ? 4.0 : 1.8);
+        _hop.Y = cheerRemaining > 0 ? -14 * Math.Abs(Math.Sin(cheerRemaining * 8)) : 0;
+
+        if (!_sleeping && !_farewellStarted && _idleTick % 240 == 0 && !_bubble.IsVisible)
         {
-            if (group.Children[0] is ScaleTransform scaleTransform)
-            {
-                scaleTransform.ScaleX = scale;
-                scaleTransform.ScaleY = 1 / scale;
-            }
-
-            if (group.Children[1] is RotateTransform rotateTransform)
-            {
-                rotateTransform.Angle = _isDragging ? tilt * 2.0 : tilt;
-            }
-        }
-
-        if (_idleTick % 95 == 0 && !_bubble.IsVisible)
-        {
-            var messages = _currentCharacter.Idle;
-            ShowBubble(messages[_random.Next(messages.Length)]);
+            ShowBubble(_currentCharacter.Idle);
         }
     }
 
     private void Cheer()
     {
-        SetMood(1, _currentCharacter.Cheer);
+        if (_sleeping)
+        {
+            SetSleeping(false);
+            return;
+        }
+
+        _cheerUntil = DateTime.UtcNow.AddSeconds(1.15);
+        ShowBubble(_currentCharacter.Cheer);
+    }
+
+    private void SetSleeping(bool sleeping)
+    {
+        _sleeping = sleeping;
+        _sleepBadge.IsVisible = sleeping;
+        _cheerUntil = default;
+        if (_sleepMenuItem is not null)
+        {
+            _sleepMenuItem.Header = sleeping ? "喚醒" : "睡一下";
+        }
+        ShowBubble(sleeping ? _currentCharacter.Sleep : _currentCharacter.Greeting);
     }
 
     private void OnAppChanged(AppWatchEvent watchEvent)
     {
-        ShowBubble(AppDialogue.For(_currentCharacter.Key, watchEvent), 3.4);
+        if (!_sleeping && !_farewellStarted)
+        {
+            ShowBubble(AppDialogue.For(_currentCharacter.Key, watchEvent), 3.4);
+        }
     }
 
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
@@ -348,20 +302,6 @@ public sealed class MainWindow : Window
             Close();
         };
         timer.Start();
-    }
-
-    private void SetMood(int moodIndex, string message)
-    {
-        _petImage.Source = _moods[moodIndex];
-        ShowBubble(message);
-
-        var restoreTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        restoreTimer.Tick += (_, _) =>
-        {
-            restoreTimer.Stop();
-            _petImage.Source = _moods[0];
-        };
-        restoreTimer.Start();
     }
 
     private void ShowBubble(string message, double seconds = 2.4)
@@ -437,8 +377,8 @@ public sealed class MainWindow : Window
 
         var workArea = screen.WorkingArea;
         Position = new PixelPoint(
-            Math.Clamp(Position.X, workArea.X, workArea.Right - WindowPixelWidth),
-            Math.Clamp(Position.Y, workArea.Y, workArea.Bottom - WindowPixelHeight));
+            Math.Clamp(Position.X, workArea.X, Math.Max(workArea.X, workArea.Right - WindowPixelWidth)),
+            Math.Clamp(Position.Y, workArea.Y, Math.Max(workArea.Y, workArea.Bottom - WindowPixelHeight)));
     }
 
     private int WindowPixelWidth => Math.Max(1, (int)Math.Ceiling(Bounds.Width * RenderScaling));
@@ -473,7 +413,7 @@ public sealed class MainWindow : Window
     {
         if (!string.IsNullOrWhiteSpace(savedKey))
         {
-            foreach (var character in _characters)
+            foreach (var character in Characters)
             {
                 if (string.Equals(character.Key, savedKey, StringComparison.OrdinalIgnoreCase))
                 {
@@ -482,32 +422,26 @@ public sealed class MainWindow : Window
             }
         }
 
-        return _characters[0];
+        return Characters[0];
     }
 
     private void SwitchCharacter(CharacterDefinition character)
     {
+        _petImage.Source = GetArtwork(character);
         _currentCharacter = character;
-        LoadCharacter(character);
-        _petImage.Source = _moods[0];
-        ShowBubble(character.Greeting, 3.2);
+        SetSleeping(false);
         AppSettings.SaveLastCharacterKey(character.Key);
     }
 
-    private void LoadCharacter(CharacterDefinition character)
+    private IImage GetArtwork(CharacterDefinition character)
     {
-        if (!_artworkCache.TryGetValue(character.Key, out var moods))
+        if (!_artworkCache.TryGetValue(character.Key, out var artwork))
         {
-            moods =
-            [
-                CharacterArtwork.Load(character.Key, "idle"),
-                CharacterArtwork.Load(character.Key, "happy"),
-                CharacterArtwork.Load(character.Key, "sleep")
-            ];
-            _artworkCache.Add(character.Key, moods);
+            artwork = CharacterArtwork.Load(character.Key);
+            _artworkCache.Add(character.Key, artwork);
         }
 
-        _moods = moods;
+        return artwork;
     }
 
     private readonly record struct CharacterDefinition(
@@ -517,5 +451,5 @@ public sealed class MainWindow : Window
         string Cheer,
         string Sleep,
         string Farewell,
-        string[] Idle);
+        string Idle);
 }

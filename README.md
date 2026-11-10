@@ -1,50 +1,26 @@
-# DesktopPetOrHuman
+# 桌寵 DesktopPetOrHuman
 
-Avalonia desktop pet app with draggable, always-on-top SVG characters.
+10 位角色可在透明桌面視窗中切換。角色會輕輕呼吸，雙擊會跳一下，睡眠時會顯示 Zzz。
 
-## Run
+## 開啟
 
-```powershell
-dotnet run --project DesktopPetOrHuman\DesktopPetOrHuman.csproj
-```
+- macOS 可雙擊 `dist/桌寵.app`。從原始碼打包請執行 `./tools/package-macos.sh`。
+- 也可用 .NET 8 執行 `dotnet run --project DesktopPetOrHuman/DesktopPetOrHuman.csproj`。
 
-## Features
+## 操作
 
-- Transparent borderless desktop pet window
-- Drag to move
-- Double-click for a happy reaction
-- Right-click menu for resize, sleep, reset, topmost toggle, and character switching
-- 12 selectable characters: 喵白白, 喵布布, 小塗, Old Wang Cat, 鋒兄, 鋒哥, 小英, 喵娘, 塗哥, 牙妹, 魚妹, ググガガ
-- 36 original SVG illustrations: idle, happy, and sleeping poses for every character
-- Vector rendering at all five pet sizes and display scales, with transparent backgrounds
+左鍵拖曳，雙擊互動。右鍵選單可切換角色、調整大小、切換置頂、睡覺或喚醒、回到右下角，以及離開。App 會記住上次的角色和大小。
 
-## Character artwork
+## 角色素材
 
-The app embeds `DesktopPetOrHuman/Assets/Characters/*_idle.svg`, `*_happy.svg`,
-and `*_sleep.svg`. The SVGs contain editable paths and shapes, with a consistent
-320 × 320 viewBox and padding for the idle animation. They have no embedded
-bitmap images, scripts, external assets, or font requirements.
+鋒兄、塗哥、喵布布、喵白白、牙妹、魚妹、GPT 娘、Claude 娘、鯨魚娘、咕咕嘎嘎。
 
-`CharacterArtwork.cs` loads the SVGs through
-[Svg.Controls.Avalonia](https://wieslawsoltes.github.io/Svg.Skia/articles/packages/svg-controls-avalonia/).
-The window caches each character's three vector images when first selected.
-Existing PNG artwork is retained as reference material and is not embedded in the app.
+- `DesktopPetOrHuman/Assets/Pets/` 存放 App 使用的透明立繪。
+- `DesktopPetOrHuman/Assets/References/` 存放同一批角色的 T 姿正面、側面和背面參考圖。
+- 先前的角色美術素材留在原目錄備查。
 
-To change the artwork, edit the palettes and named drawing functions in
-`tools/draw_characters.py`, then regenerate (Python 3.10+, no extra modules):
+執行 `dotnet run --project tools/CharacterArtCheck/CharacterArtCheck.csproj` 可檢查嵌入的角色素材、五段縮放、素材快取及睡眠狀態。
 
-```powershell
-python tools/draw_characters.py
-```
+## 發佈
 
-To verify the embedded SVGs using the app's actual Avalonia renderer:
-
-```powershell
-dotnet run --project tools/CharacterArtCheck/CharacterArtCheck.csproj
-```
-
-This headless check renders all 36 states at every pet size at 1× and 2× DPI,
-checks for empty images, clipped edges, opaque backgrounds, and duplicate poses,
-and exercises the existing mood, size, and artwork cache behavior. It writes
-light/dark contact sheets and a character lineup to `artifacts/character-review/`
-without opening desktop windows or changing saved preferences.
+推送像 `v0.2.0` 的版本標籤後，GitHub Actions 會驗證角色素材並自動發佈三個 ZIP 檔，分別適用於 Apple 晶片 Mac、Intel Mac 和 Windows 11 x64。三個版本皆已包含 .NET 執行環境。Mac 版使用臨時簽章，未經 Apple 公證。Windows 版解壓縮後開啟 `DesktopPetOrHuman.exe`。
