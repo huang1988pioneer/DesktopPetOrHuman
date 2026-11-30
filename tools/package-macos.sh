@@ -22,6 +22,8 @@ stage="$(mktemp -d "$dist/.desktop-pet.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 bundle="$stage/桌寵.app"
 mkdir -p "$bundle/Contents/MacOS"
+mkdir -p "$bundle/Contents/Resources"
+cp "$root/DesktopPetOrHuman/Assets/Icon/companion.icns" "$bundle/Contents/Resources/companion.icns"
 
 dotnet publish "$root/DesktopPetOrHuman/DesktopPetOrHuman.csproj" \
   --configuration Release --runtime "$runtime" --self-contained true \
@@ -36,6 +38,7 @@ cat > "$bundle/Contents/Info.plist" <<'PLIST'
   <key>CFBundleExecutable</key><string>DesktopPetOrHuman</string>
   <key>CFBundleIdentifier</key><string>local.DesktopPetOrHuman</string>
   <key>CFBundleName</key><string>桌寵</string>
+  <key>CFBundleIconFile</key><string>companion.icns</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.2.0</string>
   <key>CFBundleVersion</key><string>2</string>

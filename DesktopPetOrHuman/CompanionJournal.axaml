@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:DesktopPetOrHuman"
         x:Class="DesktopPetOrHuman.CompanionJournal"
-        Title="夥伴手帳" Width="752" Height="480" CanResize="False" ShowInTaskbar="False"
+        Title="夥伴手帳" Icon="/Assets/Icon/companion.png" Width="752" Height="480" CanResize="False" ShowInTaskbar="False"
         WindowDecorations="None" TransparencyLevelHint="Transparent" Background="Transparent"
         RequestedThemeVariant="Light" Foreground="{StaticResource Ink}" FontSize="14"
         FontFamily="Inter, Microsoft JhengHei UI, PingFang TC, Noto Sans CJK TC">
@@ -11,12 +11,7 @@
       <Border BorderBrush="{StaticResource Rule}" BorderThickness="0,0,0,1" Padding="22,13">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Orientation="Horizontal" Spacing="12" Background="Transparent" PointerPressed="DragHeader">
-            <Border Width="35" Height="35" Background="{StaticResource Forest}" CornerRadius="10">
-              <Grid>
-                <Path Classes="line" Data="{StaticResource BookIcon}" Stroke="#FFF8D9" Width="20" Height="18" />
-                <Border Width="3" Height="7" Background="#E8B674" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,8,11,0" />
-              </Grid>
-            </Border>
+            <Image Width="36" Height="36" Source="/Assets/Icon/companion.png" />
             <TextBlock Text="夥伴手帳" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
           </StackPanel>
           <Button Grid.Column="1" Theme="{StaticResource PaperButton}" Click="Dismiss"

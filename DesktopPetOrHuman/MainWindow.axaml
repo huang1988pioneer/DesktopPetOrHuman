@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="DesktopPetOrHuman.MainWindow"
-        Title="桌寵" CanResize="False" ShowInTaskbar="False" Topmost="True"
+        Title="桌寵" Icon="/Assets/Icon/companion.png" CanResize="False" ShowInTaskbar="False" Topmost="True"
         Background="Transparent" TransparencyLevelHint="Transparent"
         ExtendClientAreaToDecorationsHint="True" WindowDecorations="None"
         RequestedThemeVariant="Light" Foreground="{StaticResource Ink}"
