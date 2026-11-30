@@ -1,0 +1,104 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:DesktopPetOrHuman"
+        x:Class="DesktopPetOrHuman.CompanionJournal"
+        Title="夥伴手帳" Width="752" Height="480" CanResize="False" ShowInTaskbar="False"
+        WindowDecorations="None" TransparencyLevelHint="Transparent" Background="Transparent"
+        RequestedThemeVariant="Light" Foreground="{StaticResource Ink}" FontSize="14"
+        FontFamily="Inter, Microsoft JhengHei UI, PingFang TC, Noto Sans CJK TC">
+  <Border Background="{StaticResource Paper}" BorderBrush="#829385" BorderThickness="1" CornerRadius="16" ClipToBounds="True">
+    <Grid RowDefinitions="Auto,*,Auto">
+      <Border BorderBrush="{StaticResource Rule}" BorderThickness="0,0,0,1" Padding="22,13">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="12" Background="Transparent" PointerPressed="DragHeader">
+            <Border Width="35" Height="35" Background="{StaticResource Forest}" CornerRadius="10">
+              <Grid>
+                <Path Classes="line" Data="{StaticResource BookIcon}" Stroke="#FFF8D9" Width="20" Height="18" />
+                <Border Width="3" Height="7" Background="#E8B674" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,8,11,0" />
+              </Grid>
+            </Border>
+            <TextBlock Text="夥伴手帳" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+          </StackPanel>
+          <Button Grid.Column="1" Theme="{StaticResource PaperButton}" Click="Dismiss"
+                  Width="32" Height="32" CornerRadius="16" Padding="8"
+                  AutomationProperties.Name="關閉手帳" ToolTip.Tip="關閉手帳（Esc）">
+            <Path Classes="line" Data="{StaticResource CloseIcon}" Width="12" Height="12" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid x:Name="Pages" Margin="22,18" ColumnDefinitions="218,20,*" RowDefinitions="Auto,Auto">
+          <Grid x:Name="Profile" RowDefinitions="Auto,Auto">
+            <Border BorderBrush="{StaticResource Rule}" BorderThickness="1" Background="#F7F6EC" CornerRadius="12" ClipToBounds="True">
+              <Grid RowDefinitions="194,Auto">
+                <Grid ClipToBounds="True">
+                  <local:PortraitBackdrop />
+                  <Image x:Name="SelectedArt" Margin="10,28,10,6" Stretch="Uniform" />
+                  <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,9"
+                          CornerRadius="5" Padding="7,3" Background="#F3FFFDF3">
+                    <TextBlock Text="目前夥伴" FontSize="11" FontWeight="SemiBold" />
+                  </Border>
+                </Grid>
+                <StackPanel Grid.Row="1" Margin="13,10,13,12" Spacing="5">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock x:Name="ProfileName" FontSize="21" FontWeight="Bold" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" CornerRadius="12" Background="{StaticResource Wash}" Padding="7,3" VerticalAlignment="Center">
+                      <TextBlock x:Name="ProfileStatus" FontSize="11" FontWeight="SemiBold" />
+                    </Border>
+                  </Grid>
+                  <TextBlock x:Name="ProfileQuote" FontSize="13" Foreground="{StaticResource Muted}" MinHeight="36"
+                             TextWrapping="Wrap" VerticalAlignment="Top" />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <Grid Grid.Row="1" ColumnDefinitions="*,8,*" Margin="0,10,0,0">
+              <Button x:Name="InteractButton" Theme="{StaticResource PaperButton}" Classes="primary" Click="Interact" HorizontalAlignment="Stretch">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Path Classes="line" Data="{StaticResource HeartIcon}" Stroke="White" />
+                  <TextBlock Text="互動" />
+                </StackPanel>
+              </Button>
+              <Button x:Name="SleepButton" Grid.Column="2" Theme="{StaticResource PaperButton}" Click="ToggleSleep" HorizontalAlignment="Stretch">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Path Classes="line" Data="{StaticResource MoonIcon}" />
+                  <TextBlock x:Name="SleepLabel" />
+                </StackPanel>
+              </Button>
+            </Grid>
+          </Grid>
+
+          <StackPanel x:Name="Collection" Grid.Column="2" Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="heading" Text="夥伴圖鑑" />
+              <TextBlock x:Name="CharacterCount" Grid.Column="1" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" />
+            </Grid>
+            <UniformGrid x:Name="Gallery" Columns="5" Margin="-3,-3,-3,0" />
+            <Border Height="1" Background="{StaticResource Rule}" Margin="0,3,0,1" />
+            <TextBlock Classes="heading" Text="桌寵大小" />
+            <UniformGrid x:Name="Sizes" Rows="1" Margin="-2,0" />
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+
+      <Border Grid.Row="2" Background="#F4F3E9" BorderBrush="{StaticResource Rule}" BorderThickness="0,1,0,0" Padding="18,9">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <CheckBox x:Name="PinControl" Content="保持置頂" IsCheckedChanged="TogglePin" VerticalAlignment="Center"
+                    Foreground="{StaticResource Ink}" Cursor="Hand" />
+          <Button Grid.Column="1" Theme="{StaticResource PaperButton}" Click="ResetPosition" Background="Transparent" BorderThickness="0" Padding="8,6">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <Path Classes="line" Data="{StaticResource HomeIcon}" Width="13" Height="13" />
+              <TextBlock Text="回到右下角" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="2" Theme="{StaticResource PaperButton}" Click="Quit" Background="Transparent" BorderThickness="0" Padding="8,6" Margin="6,0,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <Path Classes="line" Data="{StaticResource ExitIcon}" Width="14" Height="14" />
+              <TextBlock Text="離開桌寵" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+    </Grid>
+  </Border>
+</Window>

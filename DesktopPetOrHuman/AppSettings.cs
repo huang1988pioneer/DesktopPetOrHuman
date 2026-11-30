@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace DesktopPetOrHuman;
 
-internal static class AppSettings
+internal sealed class AppSettings(string filePath)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -10,21 +10,21 @@ internal static class AppSettings
         PropertyNameCaseInsensitive = true
     };
 
-    private static string FilePath => Path.Combine(
+    public AppSettings() : this(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "DesktopPetOrHuman",
-        "settings.json");
+        "settings.json")) { }
 
-    public static SettingsSnapshot Load()
+    public SettingsSnapshot Load()
     {
         try
         {
-            if (!File.Exists(FilePath))
+            if (!File.Exists(filePath))
             {
                 return new SettingsSnapshot();
             }
 
-            return JsonSerializer.Deserialize<SettingsSnapshot>(File.ReadAllText(FilePath), JsonOptions)
+            return JsonSerializer.Deserialize<SettingsSnapshot>(File.ReadAllText(filePath), JsonOptions)
                 ?? new SettingsSnapshot();
         }
         catch (Exception)
@@ -33,14 +33,14 @@ internal static class AppSettings
         }
     }
 
-    public static void SaveLastCharacterKey(string key)
+    public void SaveLastCharacterKey(string key)
     {
         var settings = Load();
         settings.LastCharacterKey = key;
         Save(settings);
     }
 
-    public static void SaveLastSize(double windowWidth, double windowHeight, double petSize)
+    public void SaveLastSize(double windowWidth, double windowHeight, double petSize)
     {
         var settings = Load();
         settings.WindowWidth = windowWidth;
@@ -49,12 +49,12 @@ internal static class AppSettings
         Save(settings);
     }
 
-    private static void Save(SettingsSnapshot settings)
+    private void Save(SettingsSnapshot settings)
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(settings, JsonOptions));
+            Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+            File.WriteAllText(filePath, JsonSerializer.Serialize(settings, JsonOptions));
         }
         catch (Exception)
         {

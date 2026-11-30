@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -20,7 +21,9 @@ AppBuilder.Configure<App>()
     .WithInterFont()
     .SetupWithoutStarting();
 
-var pet = new MainWindow();
+var settingsFile = Path.Combine(Path.GetTempPath(), $"desktop-pet-check-{Guid.NewGuid():N}.json");
+var settings = new AppSettings(settingsFile);
+var pet = new MainWindow(settings);
 const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 object Read(string field) => typeof(MainWindow).GetField(field, Private)!.GetValue(pet)!;
 void Call(string method, params object[] values) => typeof(MainWindow).GetMethod(method, Private)!.Invoke(pet, values);
@@ -40,7 +43,7 @@ var expectedKeys = new HashSet<string>
     "gpt-niang", "claude-niang", "whale-niang", "gugugaga"
 };
 var getArtwork = typeof(MainWindow).GetMethod("GetArtwork", Private)!;
-var image = (Image)Read("_petImage");
+var image = pet.PetArt;
 foreach (var character in characters)
 {
     var type = character!.GetType();
@@ -96,9 +99,9 @@ for (var step = 0; step < 5; step++)
     Check(image.Width == 115 + step * 42.5 && image.Height == image.Width, "Resize step changed");
 }
 Call("SetSleeping", true);
-Check((bool)Read("_sleeping") && ((Border)Read("_sleepBadge")).IsVisible, "Sleep state missing");
+Check(pet.Sleeping && pet.SleepBadge.IsVisible, "Sleep state missing");
 Call("Cheer");
-Check(!(bool)Read("_sleeping") && !((Border)Read("_sleepBadge")).IsVisible, "Interaction did not wake pet");
+Check(!pet.Sleeping && !pet.SleepBadge.IsVisible, "Interaction did not wake pet");
 Call("Cheer");
 Call("AnimateIdle");
 Check(image.RenderTransform is TransformGroup transform && transform.Children.Count == 3, "Animation transforms missing");
@@ -106,8 +109,66 @@ Check(image.RenderTransform is TransformGroup transform && transform.Children.Co
 ((DispatcherTimer)Read("_bubbleTimer")).Stop();
 
 SaveLineup();
-Console.WriteLine($"PASS: {characters.Length} characters, {assets.Count * 10} renders, transparent backgrounds and resize/sleep/cache checks.");
+try
+{
+    CheckJournal();
+}
+finally
+{
+    File.Delete(settingsFile);
+}
+Console.WriteLine($"PASS: {characters.Length} characters, {assets.Count * 10} renders, artwork, journal controls and saved preferences.");
 Console.WriteLine($"Preview image: {output}");
+
+void CheckJournal()
+{
+    pet.Show();
+    using (var frame = pet.CaptureRenderedFrame()) frame!.Save(Path.Combine(output, "desktop-pet.png"), PngBitmapEncoderOptions.Default);
+    ClickControl(pet, pet.JournalLauncher);
+    var journal = pet.OwnedWindows.OfType<CompanionJournal>().Single();
+    using (var frame = journal.CaptureRenderedFrame()) frame!.Save(Path.Combine(output, "companion-journal.png"), PngBitmapEncoderOptions.Default);
+    Check(journal.Gallery.Children.Count == 10 && journal.Sizes.Children.Count == 5, "Incomplete journal controls");
+    for (var i = 0; i < MainWindow.Characters.Length; i++)
+    {
+        var choice = (RadioButton)journal.Gallery.Children[i];
+        ClickControl(journal, choice);
+        var character = MainWindow.Characters[i];
+        Check(choice.IsChecked == true && pet.PetName.Text == character.DisplayName
+            && journal.ProfileName.Text == pet.PetName.Text && journal.SelectedArt.Source == image.Source
+            && settings.Load().LastCharacterKey == character.Key, $"Journal selection failed for {character.Key}");
+    }
+    for (var i = 0; i < 5; i++)
+    {
+        var choice = (RadioButton)journal.Sizes.Children[i];
+        ClickControl(journal, choice);
+        Check(choice.IsChecked == true && image.Width == 115 + i * 42.5 && settings.Load().PetSize == image.Width,
+            $"Journal size selection failed at {i}");
+    }
+    ClickControl(journal, journal.SleepButton);
+    Check(pet.SleepBadge.IsVisible && journal.ProfileStatus.Text == "睡眠中" && journal.SleepLabel.Text == "喚醒",
+        "Sleep controls out of sync");
+    ClickControl(journal, journal.InteractButton);
+    Check(!pet.Sleeping && journal.ProfileStatus.Text == "陪伴中", "Journal interaction did not wake the pet");
+    ClickControl(journal, journal.PinControl);
+    Check(!pet.Topmost && !journal.Topmost, "Pin state out of sync");
+    journal.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+    Check(!journal.IsVisible && pet.IsVisible, "Escape did not dismiss just the journal");
+    ClickControl(pet, image, MouseButton.Right);
+    var reopened = pet.OwnedWindows.OfType<CompanionJournal>().Single();
+    Check(reopened.ProfileName.Text == pet.PetName.Text && reopened.PinControl.IsChecked == false,
+        "Reopened journal lost the current state");
+    reopened.Close();
+}
+
+void ClickControl(Window window, Control control, MouseButton button = MouseButton.Left)
+{
+    var center = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window);
+    Check(center.HasValue && control.Bounds.Width > 0 && control.Bounds.Height > 0, "Control is outside the visual tree");
+    window.MouseMove(center!.Value);
+    window.MouseDown(center.Value, button);
+    window.MouseUp(center.Value, button);
+    Dispatcher.UIThread.RunJobs();
+}
 
 RenderTargetBitmap Render(Control control, double width, double height, int scale = 1)
 {

@@ -3,28 +3,26 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 
 namespace DesktopPetOrHuman;
 
-public sealed class MainWindow : Window
+public sealed partial class MainWindow : Window
 {
     private const double MinWindowWidth = 150;
-    private const double MinWindowHeight = 204;
+    private const double MinWindowHeight = 224;
     private const double MaxWindowWidth = 360;
     private const double MaxWindowHeight = 420;
     private const double MinPetSize = 115;
     private const double MaxPetSize = 285;
     private const int SizeStepCount = 5;
 
-    private readonly Image _petImage;
-    private readonly Border _bubble;
-    private readonly TextBlock _bubbleText;
-    private readonly Border _sleepBadge;
+    private readonly AppSettings _settings;
     private readonly DispatcherTimer _idleTimer;
     private readonly DispatcherTimer _bubbleTimer;
     private readonly AppLaunchWatcher _appWatcher = new();
-    private static readonly CharacterDefinition[] Characters =
+    internal static readonly CharacterDefinition[] Characters =
     [
         new("鋒兄", "fengxiong", "鋒兄來了，今天一起慢慢來", "哈哈，被你逗樂了", "先瞇一下…", "別太晚睡", "記得喝水"),
         new("塗哥", "tuge", "塗哥報到！", "嘿嘿，再來一下！", "塗哥先歇一下…", "明天再衝！", "今天也要有精神"),
@@ -44,96 +42,37 @@ public sealed class MainWindow : Window
     private CharacterDefinition _currentCharacter;
     private DateTime _cheerUntil;
     private bool _sleeping;
-    private MenuItem? _sleepMenuItem;
-    private MenuItem? _biggerMenuItem;
-    private MenuItem? _smallerMenuItem;
+    private CompanionJournal? _journal;
+    private Point? _pressOrigin;
+    private PointerPressedEventArgs? _dragPress;
     private int _sizeStep;
     private int _idleTick;
     private bool _isDragging;
     private bool _farewellStarted;
     private bool _farewellDone;
 
-    public MainWindow()
+    public MainWindow() : this(new AppSettings()) { }
+
+    internal MainWindow(AppSettings preferences)
     {
-        var settings = AppSettings.Load();
+        _settings = preferences;
+        var settings = _settings.Load();
         _currentCharacter = ResolveStartupCharacter(settings.LastCharacterKey);
         _sizeStep = RestoreSizeStep(settings.PetSize);
 
-        CanResize = false;
-        ShowInTaskbar = false;
-        Topmost = true;
-        Background = Brushes.Transparent;
-        TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
-        ExtendClientAreaToDecorationsHint = true;
-        WindowDecorations = WindowDecorations.None;
-        Title = "桌寵";
-
-        _petImage = new Image
-        {
-            Source = GetArtwork(_currentCharacter),
-            Stretch = Stretch.Uniform,
-            RenderTransformOrigin = RelativePoint.Center,
-            RenderTransform = new TransformGroup
-            {
-                Children =
-                {
-                    _breathing,
-                    _tilt,
-                    _hop
-                }
-            }
-        };
-        RenderOptions.SetBitmapInterpolationMode(_petImage, BitmapInterpolationMode.HighQuality);
+        InitializeComponent();
+        PetArt.Source = GetArtwork(_currentCharacter);
+        PetArt.RenderTransform = new TransformGroup { Children = { _breathing, _tilt, _hop } };
+        RenderOptions.SetBitmapInterpolationMode(PetArt, BitmapInterpolationMode.HighQuality);
+        SpeechText.Text = _currentCharacter.Greeting;
+        PetName.Text = _currentCharacter.DisplayName;
         ApplySizeStep();
 
-        _bubbleText = new TextBlock
+        ContextRequested += (_, e) =>
         {
-            Text = _currentCharacter.Greeting,
-            FontSize = 14,
-            Foreground = Brushes.White,
-            TextAlignment = TextAlignment.Center,
-            TextWrapping = TextWrapping.Wrap
+            OpenJournal();
+            e.Handled = true;
         };
-
-        _bubble = new Border
-        {
-            IsVisible = false,
-            Background = new SolidColorBrush(Color.FromArgb(220, 20, 26, 38)),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(10, 6),
-            MaxWidth = 220,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-            Child = _bubbleText
-        };
-
-        var root = new Grid
-        {
-            RowDefinitions =
-            {
-                new RowDefinition(new GridLength(64)),
-                new RowDefinition(GridLength.Star)
-            }
-        };
-
-        root.Children.Add(_bubble);
-        Grid.SetRow(_petImage, 1);
-        root.Children.Add(_petImage);
-        _sleepBadge = new Border
-        {
-            IsVisible = false,
-            IsHitTestVisible = false,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
-            Background = new SolidColorBrush(Color.FromArgb(225, 30, 45, 68)),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(9, 3),
-            Child = new TextBlock { Text = "Zzz", Foreground = Brushes.White, FontSize = 12 }
-        };
-        Grid.SetRow(_sleepBadge, 1);
-        root.Children.Add(_sleepBadge);
-
-        Content = root;
-        ContextMenu = BuildMenu();
 
         _idleTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
         _idleTimer.Tick += (_, _) => AnimateIdle();
@@ -142,9 +81,6 @@ public sealed class MainWindow : Window
         _bubbleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.4) };
         _bubbleTimer.Tick += (_, _) => HideBubble();
 
-        PointerPressed += OnPointerPressed;
-        PointerReleased += (_, _) => _isDragging = false;
-        DoubleTapped += (_, _) => Cheer();
         Opened += (_, _) =>
         {
             MoveToLowerRight();
@@ -166,66 +102,57 @@ public sealed class MainWindow : Window
         _appWatcher.AppChanged += OnAppChanged;
     }
 
-    private ContextMenu BuildMenu()
+    internal CharacterDefinition CurrentCharacter => _currentCharacter;
+    internal bool Sleeping => _sleeping;
+    internal int SizeStep => _sizeStep;
+    internal string LatestMessage => SpeechText.Text ?? _currentCharacter.Greeting;
+
+    private void OpenJournalClicked(object? sender, RoutedEventArgs e) => OpenJournal();
+
+    private void OpenJournal()
     {
-        var stayOnTop = new MenuItem { Header = "取消置頂" };
-        stayOnTop.Click += (_, _) =>
+        if (_farewellStarted) return;
+        if (_journal is not null)
         {
-            Topmost = !Topmost;
-            stayOnTop.Header = Topmost ? "取消置頂" : "保持置頂";
-        };
-
-        _biggerMenuItem = new MenuItem { Header = "變大" };
-        _biggerMenuItem.Click += (_, _) => ResizePet(1);
-
-        _smallerMenuItem = new MenuItem { Header = "變小" };
-        _smallerMenuItem.Click += (_, _) => ResizePet(-1);
-
-        _sleepMenuItem = new MenuItem { Header = "睡一下" };
-        _sleepMenuItem.Click += (_, _) => SetSleeping(!_sleeping);
-
-        var characters = new MenuItem { Header = "切換角色" };
-        characters.ItemsSource = Characters.Select(character =>
-        {
-            var item = new MenuItem { Header = character.DisplayName };
-            item.Click += (_, _) => SwitchCharacter(character);
-            return item;
-        }).ToArray();
-
-        var reset = new MenuItem { Header = "回到右下角" };
-        reset.Click += (_, _) => MoveToLowerRight();
-
-        var quit = new MenuItem { Header = "離開" };
-        quit.Click += (_, _) => Close();
-
-        var menu = new ContextMenu
-        {
-            ItemsSource = new object[]
-            {
-                stayOnTop,
-                _biggerMenuItem,
-                _smallerMenuItem,
-                _sleepMenuItem,
-                characters,
-                reset,
-                new Separator(),
-                quit
-            }
-        };
-
-        UpdateResizeMenuState();
-        return menu;
-    }
-
-    private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        var point = e.GetCurrentPoint(this);
-        if (point.Properties.IsLeftButtonPressed)
-        {
-            _isDragging = true;
-            BeginMoveDrag(e);
+            _journal.Activate();
+            return;
         }
+        _journal = new CompanionJournal();
+        _journal.Closed += (_, _) => _journal = null;
+        _journal.PlaceNearPet(this);
+        _journal.Show(this);
     }
+
+    private void PetPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        _pressOrigin = e.GetPosition(this);
+        _dragPress = e;
+    }
+
+    private void PetMoved(object? sender, PointerEventArgs e)
+    {
+        if (_pressOrigin is not { } origin || _dragPress is not { } press ||
+            !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        var delta = e.GetPosition(this) - origin;
+        if (Math.Abs(delta.X) < 4 && Math.Abs(delta.Y) < 4) return;
+
+        _pressOrigin = null;
+        _dragPress = null;
+        _isDragging = true;
+        BeginMoveDrag(press);
+    }
+
+    private void EndDrag()
+    {
+        _dragPress = null;
+        _pressOrigin = null;
+        _isDragging = false;
+    }
+
+    private void PetReleased(object? sender, PointerReleasedEventArgs e) => EndDrag();
+    private void PetCaptureLost(object? sender, PointerCaptureLostEventArgs e) => EndDrag();
+    private void PetDoubleTapped(object? sender, TappedEventArgs e) => Cheer();
 
     private void AnimateIdle()
     {
@@ -239,13 +166,13 @@ public sealed class MainWindow : Window
         _tilt.Angle = _sleeping ? -7 : Math.Sin(_idleTick / 15.0) * (_isDragging ? 4.0 : 1.8);
         _hop.Y = cheerRemaining > 0 ? -14 * Math.Abs(Math.Sin(cheerRemaining * 8)) : 0;
 
-        if (!_sleeping && !_farewellStarted && _idleTick % 240 == 0 && !_bubble.IsVisible)
+        if (!_sleeping && !_farewellStarted && _idleTick % 240 == 0 && !SpeechBubble.IsVisible)
         {
             ShowBubble(_currentCharacter.Idle);
         }
     }
 
-    private void Cheer()
+    internal void Cheer()
     {
         if (_sleeping)
         {
@@ -257,15 +184,12 @@ public sealed class MainWindow : Window
         ShowBubble(_currentCharacter.Cheer);
     }
 
-    private void SetSleeping(bool sleeping)
+    internal void SetSleeping(bool sleeping)
     {
         _sleeping = sleeping;
-        _sleepBadge.IsVisible = sleeping;
+        SleepBadge.IsVisible = sleeping;
         _cheerUntil = default;
-        if (_sleepMenuItem is not null)
-        {
-            _sleepMenuItem.Header = sleeping ? "喚醒" : "睡一下";
-        }
+        PetStatusDot.Fill = sleeping ? Brush.Parse("#AB8955") : (IBrush?)this.FindResource("Forest");
         ShowBubble(sleeping ? _currentCharacter.Sleep : _currentCharacter.Greeting);
     }
 
@@ -291,6 +215,7 @@ public sealed class MainWindow : Window
         }
 
         _farewellStarted = true;
+        _journal?.Close();
         _appWatcher.Dispose();
         ShowBubble(_currentCharacter.Farewell, 2.4);
 
@@ -306,8 +231,9 @@ public sealed class MainWindow : Window
 
     private void ShowBubble(string message, double seconds = 2.4)
     {
-        _bubbleText.Text = message;
-        _bubble.IsVisible = true;
+        SpeechText.Text = message;
+        _journal?.Refresh();
+        SpeechBubble.IsVisible = true;
         _bubbleTimer.Stop();
         _bubbleTimer.Interval = TimeSpan.FromSeconds(seconds);
         _bubbleTimer.Start();
@@ -316,16 +242,16 @@ public sealed class MainWindow : Window
     private void HideBubble()
     {
         _bubbleTimer.Stop();
-        _bubble.IsVisible = false;
+        SpeechBubble.IsVisible = false;
     }
 
-    private void ResizePet(int stepDelta)
+    internal void SetSizeStep(int step)
     {
-        _sizeStep = Math.Clamp(_sizeStep + stepDelta, 0, SizeStepCount - 1);
+        _sizeStep = Math.Clamp(step, 0, SizeStepCount - 1);
         ApplySizeStep();
         KeepInsideScreen();
-        UpdateResizeMenuState();
-        AppSettings.SaveLastSize(Width, Height, _petImage.Width);
+        _journal?.Refresh();
+        _settings.SaveLastSize(Width, Height, PetArt.Width);
     }
 
     private void ApplySizeStep()
@@ -333,8 +259,8 @@ public sealed class MainWindow : Window
         var progress = (double)_sizeStep / (SizeStepCount - 1);
         Width = Lerp(MinWindowWidth, MaxWindowWidth, progress);
         Height = Lerp(MinWindowHeight, MaxWindowHeight, progress);
-        _petImage.Width = Lerp(MinPetSize, MaxPetSize, progress);
-        _petImage.Height = Lerp(MinPetSize, MaxPetSize, progress);
+        PetArt.Width = Lerp(MinPetSize, MaxPetSize, progress);
+        PetArt.Height = Lerp(MinPetSize, MaxPetSize, progress);
     }
 
     private static double Lerp(double start, double end, double progress)
@@ -342,18 +268,7 @@ public sealed class MainWindow : Window
         return start + (end - start) * progress;
     }
 
-    private void UpdateResizeMenuState()
-    {
-        if (_biggerMenuItem is null || _smallerMenuItem is null)
-        {
-            return;
-        }
-
-        _biggerMenuItem.IsEnabled = _sizeStep < SizeStepCount - 1;
-        _smallerMenuItem.IsEnabled = _sizeStep > 0;
-    }
-
-    private void MoveToLowerRight()
+    internal void MoveToLowerRight()
     {
         var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
         if (screen is null)
@@ -381,9 +296,9 @@ public sealed class MainWindow : Window
             Math.Clamp(Position.Y, workArea.Y, Math.Max(workArea.Y, workArea.Bottom - WindowPixelHeight)));
     }
 
-    private int WindowPixelWidth => Math.Max(1, (int)Math.Ceiling(Bounds.Width * RenderScaling));
+    private int WindowPixelWidth => Math.Max(1, (int)Math.Ceiling(Width * RenderScaling));
 
-    private int WindowPixelHeight => Math.Max(1, (int)Math.Ceiling(Bounds.Height * RenderScaling));
+    private int WindowPixelHeight => Math.Max(1, (int)Math.Ceiling(Height * RenderScaling));
 
     private static int RestoreSizeStep(double? savedPetSize)
     {
@@ -425,15 +340,16 @@ public sealed class MainWindow : Window
         return Characters[0];
     }
 
-    private void SwitchCharacter(CharacterDefinition character)
+    internal void SwitchCharacter(CharacterDefinition character)
     {
-        _petImage.Source = GetArtwork(character);
+        PetArt.Source = GetArtwork(character);
         _currentCharacter = character;
+        PetName.Text = character.DisplayName;
         SetSleeping(false);
-        AppSettings.SaveLastCharacterKey(character.Key);
+        _settings.SaveLastCharacterKey(character.Key);
     }
 
-    private IImage GetArtwork(CharacterDefinition character)
+    internal Bitmap GetArtwork(CharacterDefinition character)
     {
         if (!_artworkCache.TryGetValue(character.Key, out var artwork))
         {
@@ -444,7 +360,7 @@ public sealed class MainWindow : Window
         return artwork;
     }
 
-    private readonly record struct CharacterDefinition(
+    internal readonly record struct CharacterDefinition(
         string DisplayName,
         string Key,
         string Greeting,

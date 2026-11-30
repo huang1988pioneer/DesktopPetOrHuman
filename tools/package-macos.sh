@@ -8,7 +8,7 @@ case "$(uname -m)" in
   *) echo "Unsupported Mac architecture." >&2; exit 1 ;;
 esac
 
-version="${PET_VERSION:-0.2.0}"
+version="${PET_VERSION:-$(dotnet msbuild "$root/DesktopPetOrHuman/DesktopPetOrHuman.csproj" -getProperty:Version)}"
 version="${version#v}"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "Use a release version such as v0.2.0." >&2
@@ -45,6 +45,7 @@ cat > "$bundle/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 plutil -replace CFBundleShortVersionString -string "$version" "$bundle/Contents/Info.plist"
+plutil -replace CFBundleVersion -string "$version" "$bundle/Contents/Info.plist"
 plutil -lint "$bundle/Contents/Info.plist"
 codesign --force --deep --sign - "$bundle"
 if [ -d "$app" ]; then

@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>DesktopPetOrHuman</AssemblyName>
+    <Version>0.3.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,5 +18,6 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets/Pets/*.png" />
+    <InternalsVisibleTo Include="CharacterArtCheck" />
   </ItemGroup>
 </Project>

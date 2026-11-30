@@ -1,0 +1,36 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DesktopPetOrHuman.MainWindow"
+        Title="桌寵" CanResize="False" ShowInTaskbar="False" Topmost="True"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        ExtendClientAreaToDecorationsHint="True" WindowDecorations="None"
+        RequestedThemeVariant="Light" Foreground="{StaticResource Ink}"
+        FontFamily="Inter, Microsoft JhengHei UI, PingFang TC, Noto Sans CJK TC">
+  <Grid RowDefinitions="*,Auto" Margin="3,0,3,3">
+    <Grid x:Name="PetStage" RowDefinitions="*,Auto"
+          PointerPressed="PetPressed" PointerMoved="PetMoved" PointerReleased="PetReleased"
+          PointerCaptureLost="PetCaptureLost" DoubleTapped="PetDoubleTapped">
+      <Border x:Name="SpeechBubble" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+              Background="{StaticResource Paper}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="13,13,13,3" Padding="12,6" MaxWidth="274" Margin="2,0,2,3">
+        <TextBlock x:Name="SpeechText" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" />
+      </Border>
+      <Image x:Name="PetArt" Grid.Row="1" Stretch="Uniform" RenderTransformOrigin="50%,50%" />
+      <Border x:Name="SleepBadge" Grid.Row="1" IsVisible="False" IsHitTestVisible="False"
+              VerticalAlignment="Top" HorizontalAlignment="Center" Background="{StaticResource Forest}"
+              Padding="9,3" CornerRadius="12" Margin="0,0,54,0">
+        <TextBlock Text="Zzz" Foreground="White" FontSize="12" FontWeight="SemiBold" />
+      </Border>
+    </Grid>
+    <Button x:Name="JournalLauncher" Grid.Row="1" Theme="{StaticResource PaperButton}" Click="OpenJournalClicked"
+            HorizontalAlignment="Center" Padding="10,4" CornerRadius="16" Margin="0,3,0,0"
+            AutomationProperties.Name="開啟夥伴手帳" ToolTip.Tip="開啟夥伴手帳">
+      <StackPanel Orientation="Horizontal" Spacing="7">
+        <Ellipse x:Name="PetStatusDot" Width="6" Height="6" Fill="{StaticResource Forest}" />
+        <TextBlock x:Name="PetName" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <Border Background="{StaticResource Rule}" Width="1" Height="12" />
+        <Path Classes="line" Data="{StaticResource BookIcon}" Width="13" Height="13" />
+      </StackPanel>
+    </Button>
+  </Grid>
+</Window>
